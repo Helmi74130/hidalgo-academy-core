@@ -27,6 +27,45 @@ define( 'HIDALGO_ACADEMY_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'HIDALGO_ACADEMY_PREFIX', 'hidalgo_academy_' );
 
 /**
+ * Check plugin dependencies
+ */
+function hidalgo_academy_check_dependencies() {
+    $missing_dependencies = array();
+
+    // Check if ACF Pro is active
+    if ( ! class_exists( 'ACF' ) && ! function_exists( 'acf' ) ) {
+        $missing_dependencies[] = 'Advanced Custom Fields PRO';
+    }
+
+    // Check if Bricks is active
+    if ( ! defined( 'BRICKS_VERSION' ) ) {
+        $missing_dependencies[] = 'Bricks Builder (optionnel pour les formulaires)';
+    }
+
+    return $missing_dependencies;
+}
+
+/**
+ * Display admin notice for missing dependencies
+ */
+function hidalgo_academy_missing_dependencies_notice() {
+    $missing = hidalgo_academy_check_dependencies();
+
+    if ( empty( $missing ) ) {
+        return;
+    }
+
+    $class   = 'notice notice-error';
+    $message = sprintf(
+        __( '<strong>Hidalgo Academy Core</strong> nécessite les plugins suivants : %s', 'hidalgo-academy-core' ),
+        '<strong>' . implode( ', ', $missing ) . '</strong>'
+    );
+
+    printf( '<div class="%1$s"><p>%2$s</p></div>', esc_attr( $class ), $message );
+}
+add_action( 'admin_notices', 'hidalgo_academy_missing_dependencies_notice' );
+
+/**
  * Main plugin class
  */
 class Hidalgo_Academy_Core {
@@ -62,7 +101,7 @@ class Hidalgo_Academy_Core {
      * Load plugin dependencies
      */
     private function load_dependencies() {
-        // Load custom post types
+        // Load custom post types (always needed)
         require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/post-types/class-player-of-the-month.php';
         require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/post-types/class-inscription.php';
         require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/post-types/class-registrations.php';
@@ -71,17 +110,21 @@ class Hidalgo_Academy_Core {
         require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/post-types/class-testimonials.php';
         require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/post-types/class-evenements.php';
 
-        // Load ACF fields
-        require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/acf-fields/class-inscription-fields.php';
-        require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/acf-fields/class-registration-fields.php';
-        require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/acf-fields/class-success-story-fields.php';
-        require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/acf-fields/class-testimonial-fields.php';
-        require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/acf-fields/class-evenement-fields.php';
+        // Load ACF fields (only if ACF is active)
+        if ( class_exists( 'ACF' ) || function_exists( 'acf' ) ) {
+            require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/acf-fields/class-inscription-fields.php';
+            require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/acf-fields/class-registration-fields.php';
+            require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/acf-fields/class-success-story-fields.php';
+            require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/acf-fields/class-testimonial-fields.php';
+            require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/acf-fields/class-evenement-fields.php';
+        }
 
-        // Load forms handlers
-        require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/forms/class-bricks-inscription-handler.php';
+        // Load forms handlers (only if Bricks is active)
+        if ( defined( 'BRICKS_VERSION' ) ) {
+            require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/forms/class-bricks-inscription-handler.php';
+        }
 
-        // Load admin features
+        // Load admin features (always needed)
         require_once HIDALGO_ACADEMY_PLUGIN_DIR . 'includes/admin/class-admin-menu-restrictions.php';
     }
 
